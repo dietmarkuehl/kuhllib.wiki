@@ -3,7 +3,7 @@
 This library is created primarily to experiment with techniques to implement the standard C++ library. The primary focus is on two parts of the standard C++ library:
 
 1. An implementation of the "STL" algorithms using an extended/modified interface:
-    1. optinally access elements indirectly using _property maps_ and _cursors_
+    1. optionally access elements indirectly using [_property maps_] and _cursors_
     2. optionally use ranges as parameters and results
     3. delimit all ranges, including output ranges by a begin and an end
     4. support different types of iterators/cursors for the begin and the end for single-pass and multi-pass sequences
