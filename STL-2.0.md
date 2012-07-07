@@ -77,6 +77,14 @@ Both the calls to `kuhl::sort()` and `kuhl::lower_bound()` use the `_1st` proper
 
 ## Iterator vs. Const Iterator
 
+The containers provided by the standard C++ library generally provide two kinds of iterators: `iterator` for mutable objects and `const_iterator` for immutable objects. This requires that quite a number of methods accessing essentially the same thing, i.e., the underlying sequence, is duplicated: `begin()`, `end(), `rbegin()', and `rend()` each come in two variants, one for non-const object yielding `iterator` and one for const objects yielding `const_iterator`. Since this isn't enough, additional versions were added to yield `const_iterator` even for non-const objects.
+
+Entirely redundant code isn't the only problem, though. When an object identified by a position needs to be erased it is necessary to have a version of `erase()` taking a `const_iterator`, e.g., because the location was obtained from the `const_iterator` returned by `find()` which is a `const` function and, thus, can only return a `const_iterator`! Well, we could also have a non-const version of the `find()` member but this doesn't address that `erase()`, `insert()`, etc. need to be able to have their positions identified using `const_iterator`.
+
+If this isn't enough, note that it is also necessary to convert from `iterator` to `const_iterator`, e.g., when providing mixed types of iterators to any of the STL algorithms. Of course, the `const_iterator` obtained from the algorithm isn't necessarily what is desired anyway (and this problem may be addressed to some extend by support for heterogeneous positions; see below).
+
+This points toward separating the objects used to identify a position and the object used to access a value at a given position into two separate entities. The use of property maps the entity used to access a value at a position nicely addresses this problem: There can be just one iterator type used to identify a position for each container and different property maps used to access const or non-const containers. The property maps could be obtained from the container.
+
 ## Proxy Sequences, i.e., Reading vs. Writing
 
 ## Heterogeneous Iterators
