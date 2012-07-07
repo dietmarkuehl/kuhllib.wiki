@@ -12,9 +12,13 @@ Several problems are introduced from the choice of using one operation to access
 
 Although the STL algorithms are meant to operate on efficiently on all sort of sequences, this isn't really the case. Two examples of sequences lacking efficient support are C-style strings and actual input sequences like a sequence of values read from an external source. In both case, the problem is providing a suitable indicator of the end of the sequence. For neither of these examples the end is really known and a typical approach to address this is to implement the comparision of iterators as a two stage process: first determine if each of the iterators is an indicator for the end and then to compare the flags thus obtained. If it were statically known that one of the iterators is an indicator for the end it would suffice to look at the actively moving iterator. The approach to deal with this is to allow different types for the begin and the end of a sequence. 
 
+There is another issue related to the end of sequences: Several algorithms take multiple sequences as argument but only for the first sequence an end iterator is specified. This opens an easy opportunity for out of sequence accesses and prevents an easy to limit sizes of ranges. The approach to deal with this is require end iterators for all sequences, not just for the first sequence.
+
 The discussion below gives more details and examples for the problems mentioned. It also gives a thorough discussion on what is changed and discusses the impact of these changes.
 
-## Mission Statement
+When updating a library interface of a library an important choice is whether the new interface should be source or even binary compatible to the existing interface. For this discussion it is assumed that source compatibility to the existing interface isn't essential and the resulting algorithm interfaces will deviate in a small but significant way (end iterators are always required). There is an obvious migration path and it may be possible to avoid the source compatibilities. What is more important is that classes using the current concepts to interact with the algorithms can be supported to obtain the currently provided functionality. To use additional features introduced by the changes in the concepts it may be necessary to provide additional facilities, primarily to provide some traits.
+
+Although many of the features can be implemented with C++ 2003, the implementation would be a lot bigger and also require the definition of additional traits. Thus, this article assumes that C++2011 features can be used. The necessary features are primarily variadic templates, `decltype()`, and new-style function declarations. In some cases there may be a performance impact if r-value references are not supported.
 
 # Problems
 
