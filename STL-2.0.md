@@ -4,7 +4,7 @@ STL is a great library which demonstrated an entirely new approach to programmin
 
 # Introduction
 
-STL is perceived to be different things depending on whom you ask. For this discussion STL is a system of concepts and a library of generic algorithms implemented in terms of these concepts. Normally, the term STL also refers to a library of iterator, function object, and container classes and class templates but these are not the focus of this discussion. This article primarily discusses problems resulting from the choice of concepts and how to improve the concepts to remove the problems. In this context the _use of STL_ refers to the application of algorithms from the STL library.
+STL is thought of as different different things depending on whom you ask. For this discussion STL is a system of concepts and a library of generic algorithms implemented in terms of these concepts. Normally, the term STL also refers to a library of iterator, function object, and container classes and class templates but these are not the focus of this discussion. This article primarily discusses problems resulting from the choice of concepts and how to improve the concepts to remove the problems. In this context the _use of STL_ refers to the application of algorithms from the STL library.
           
 When using STL on simple sequences it generally works very well. On perceived short-coming noticed immediately is that applying an STL algorithm to an entire container is relatively clumpsy because it is necessary to obtain iterators to the begin and the end of the container. Thus, an often raised request is to get support for containers or, more generally, support for ranges. Although support for ranges sounds fairly straight forward, it turns out to be not to be that simple, primarily algorithms operating on ranges are generally expect to also yield ranges but often it isn't clear which of the possible ranges is desired. The apporach for range support consists of two parts: Ranges are required to provide `begin()` and `end()` functions yielding suitable iterators and algorithms support some form of indication on what the result should be to support construction of suitable ranges.
 
@@ -24,7 +24,36 @@ Although many of the features can be implemented with C++ 2003, the implementati
 
 # Problems
 
+This section gives more details on the problems and how to address these problems. It discusses each problem giving code examples for the current implementation as well as for how the solution could look like with an implementation using modified concepts. The implementations using the new concepts aren't given in this section because the details of the corresponding concepts are not, yet, discussed. However, the implementation of all algorithms used in the examples is given later in the article.
+
 ## Ranges
+
+For the missing support of ranges both the problem and the idea to its solution are easily described. The problem is that the STL algorithms ask for begin and end iterators and ranges like containers already know these. Thus, it would be desirable to not pass the pair of iterators but rather the container to the algorithm and have the algorithm determine the iterators itself. For example, if a container `c` should be searched for a value `v` the current code would look something like this:
+
+    auto it = std::find(c.begin(), c.end(), v);
+
+It is desirable to have the algorithm obtain the iterators itself for various reasons. The immediate reason is that it is less typing, of course. However, if the container is obtained from sort of non-trivial expression it can be quite annoying to use the expression twice and if the expression actually requires some sort of non-trivial expression, e.g., a look-up in an associative container, using the expression twice may even be a performance problem which would require to first bind the container to a reference and then search it. Instead, the above statement could be rewritten to become
+
+    auto it = kuhl::find(c, v);
+
+Awesome! All the algorithm does is to call `kuhl::begin(c)` and `kuhl::end(c)` which itself call `c.begin()` and `c.end()` but can also deal with built-in arrays. Passing the results from these two functions to another version of `kuhl::find()` nicely deals with ranges.
+
+Unfortunately, this is only a partial solution to the p;roblem because it immediately opens up a few new problems which need to be dealt with:
+
+1. The result is an iterator rather than a range. Thus, algorithms could not be chained easily. It would be nice if the algorithm could also return a range. When it should return a range the question becomes which range to return? An argument can be made that it should be the range from the found element to the end because this is the only meaningful range in case of a sequence which can only be traversed once. However, when dealing with forward iterators it may be desirable to get the range from the beginning to the found element. The approach to deal with this is to allow the user to specify what the function should return in some way.
+2. When a temporary object is passed as range to `kuhl::find()` yielding an iterator would be rather meaningless because the iterator has only meaning when the object is also accessible. Even if it wasn't intentional to pass a temporary to the function it is a very easy mistake to make. With C++ 2011 it is possible to detect that an r-value was used and catch certain errors.
+3. The STL algorithms normally take their parameters by value. However, copying a container when passing it as argument of an algorithm is probably wrong in most cases. This could lead to the problem of having to decide how each algorithm takes its arguments. Again detecting how the argument was actually passed by deducing the corresponding template argument using template r-value notation seems to be the solution the problem.
+
+Dealing with different results to be returned from the same function sounds awkward but is actually fairly straight forward and provides quite a bit of interesting flexibility. The key idea is to define a concept for a "result builder" which is a type with a static function taking multiple iterators and building whatever result is appropriate. For the `kuhl::find()` example the result builder takes three iterators (the begin and end of the range and an iterator to the found object) and returns an object suitable for the desired result. Here are a few examples:
+
+    auto it    = kuhl::find<kuhl::result_iterator>(c, v);  // the default
+    auto start = kuhl::find<kuhl::result_start_range>(c, v);
+    auto tail  = kuhl::find<kuhl::result_tail_range>(c, v);
+    auto copy  = kuhl::find<kuhl::result_tail_copy<>>(c, v);
+
+The first example is equivalent to the default behavior and just returns an iterator to the found location. The second and third example return an object storing iterators to the respective range and providing the interface expected by a suitable range concept, i.e., primarily `begin()` and `end()` functions. The last example demonstrates the flexibility of this approach: it actually yields a copy of the elements from the found element to the end of the argument range. However, the support for specifying the desired result is limited to static types. If more flexibility is needed, e.g., to construct a container for the result using a non-default allocator, some other approach needs to be used. However, creating a copy of the tail elements demonstrates a case where passing a temporary container to `kuhl::find()` is actually acceptable!
+
+At this point it is worth noting that support for ranges in STL algorithms make the use of algorithms more convenient. However, it doesn't add any flexibility from the algorithms which isn't present with the current interface. However, the added convenience is an important aspect and will be taken into account.
 
 ## Multiple Properties
 
