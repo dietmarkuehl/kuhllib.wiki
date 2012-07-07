@@ -57,6 +57,24 @@ At this point it is worth noting that support for ranges in STL algorithms make 
 
 ## Multiple Properties
 
+The STL concepts assume that there is one value at a given position. The one value is what `operator*()` or its relatives `operator->()` and `operator[]()` access. There are, however, many sequences which have multiple values at each position. A canonical example taken from the standard C++ library are associative containers: each position has key and value. The STL approach is to boundle them together as a `std::pair<Key const, Value>` to turn the two entities into one value. This doesn't address accessing individual parts of the value, however. To get a sequence of all keys in an associative container it is necessary to encapsulate the iterator with one mapping only to the `first` element of the `std::pair<Key const, Value>. The approach to address this is to optionally tell for each sequence how a value is to be accessed, e.g.:
+
+    kuhl::copy(m.begin(), m.end(), std::ostream_iterator<Pair>(std::cout, " "));        // print both
+    kuhl::copy(_1st, m.begin(), m.end(), std::ostream_iterator<Key>(std::cout, " "));   // print keys
+    kuhl::copy(_2nd, m.begin(), m.end(), std::ostream_iterator<Value>(std::cout, " ")); // print values
+
+In the above example `_1st` and `_2nd` are _property maps_ accessing the `first` and the `second` member, respectively, at the iterator's position. The property maps are passed using values because in general it is desirable to associate state with them although this isn't necessary when accessing a specific member.
+
+The above uses cases could be dealt with suitable iterator adaptors dealing with the necessary transformation. A use cases where this becomes a lot more messy is using a `std::vector<std::pair<Key, Value>>` together 
+with `sort()` and `lower_bound()` to implement a [constant] map. The `sort()` cannot use an adapted iterator because only incomplete objects would be moved. Thus, it would be necessary to use a comparison object for the `sort()` using only the `first` element of a `std::pair<Key, Value>`. On the other hand, this comparison object can't be used for `lower_bound()` because only the `Key` is available. Thus, for `lower_bound()` the iterators need to be adapted and for the actual result the original iterator needs to be restored. Using property maps instead makes this nice and clean:
+
+    std::vector<std::pair<Key, Value>> map;
+    // fill the map
+    kuhl::sort(_1st, kuhl::identity_pm(), map.begin(), map.end());
+    auto it = kuhl::lower_bound(_1st, map.begin(), map.end(), key);
+
+Both the calls to `kuhl::sort()` and `kuhl::lower_bound()` use the `_1st` property map to access the `first` member of the values in the map. The `kuhl::sort()` algorithm actually accesses two different entities, though: One to obtain the key at the location and one which may need to be swapped. In the STL these two objects have to be the same but there is no conceptual necessity for this to be the case. Thus, in addition to accessing the key using the `_1st` property map references to the entire pair are accessed when the objects need to be `swap()`ed. This is done using the `kuhl::identity_pm()` property map which is what would have been used by default if it weren't mentioned. The example used it explicitly to show that there are actually two entities at each position involved.
+
 ## Iterator vs. Const Iterator
 
 ## Proxy Sequences, i.e., Reading vs. Writing
