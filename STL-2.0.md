@@ -85,7 +85,13 @@ If this isn't enough, note that it is also necessary to convert from `iterator` 
 
 This points toward separating the objects used to identify a position and the object used to access a value at a given position into two separate entities. The use of property maps the entity used to access a value at a position nicely addresses this problem: There can be just one iterator type used to identify a position for each container and different property maps used to access const or non-const containers. The property maps could be obtained from the container.
 
-## Proxy Sequences, i.e., Reading vs. Writing
+## Reading vs. Writing
+
+The STL algorithms use four operations on the value at a position: a value is read, written, moved, or swapped. However, in all cases the value is accessed the same way, using one of the operators `operator*()` or `operator[]()` (the STL algorithms don't use `operator->()` directly), yielding an entity which can be used like a reference. This is mostly appropriate for sequences whose values are stored in memory, i.e., where an l-value exists which can be accessed using a reference. There are interesting sequences not using l-values. `std::vector<bool>` is a well-known example using a reference type potentially reading or setting a bit for each of its elements: Bits in a byte can't be accessed with a reference and reading and writing the values are different options. Reading or writing a sequence of database rows is another example where the values should only be written when they are changed.
+
+When looking at different capabilities of sequences it is obvious that the traversal capabilities (e.g. forward vs. bidirectional iteration) are orthogonal to the capabilities of reading or writing a sequence. Independent on how a sequence can be traversed, the individual values can support different combinations of being readable, writable, or both as well as being movable or swappable. Bundling the access and the traversal capabilities into concepts thus creates a large number of different concepts compared to the linear combination if these capabilities are treated separately.
+
+This is also a facility which is easily separated and dealt with using property maps. All what is necessary is that property maps support different mechanisms for reading and writing values. Things become a bit more interesting to also support dedicated mechanisms for moving and swapping: if a readable and writable property should also be movable and swappable using the corresponding read and write operations the move and swap operations need to default to something build from reading and writing.
 
 ## Heterogeneous Iterators
 
