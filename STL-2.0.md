@@ -161,7 +161,25 @@ If there are multiple property maps as is, e.g., the case for `sort()` there are
 
 # Cursors and Property Maps
 
+The concepts used by the STL algorithms to access sequences are split into traversal and property access. For the traversal a system of cursor is defined and for the property access a system of property maps is defined. Both concepts are interelated, however: positioning alone doesn't provide much useful application nor does access to properties without traversal. The idea is that a cursor provides a _key_ which is passed to a property map to identify the current position. From the algorithm's point of view the keys are opaque entities useful only to be passed to corresponding property maps.
+
+The use of the terms _key_ and _map_ seems to imply some sort of look-up. Although this may indeed be the case for some applications, typically there is no look-up involved. Instead, the key is often a reference to some 
+object for which the property map reads or writes an attribute. Put differently, the use of property maps used with keys optained from cursors is as efficient as accessing the property directly. However, the separation of traversal and property access nicely decouples separate operations and make the use of algorithms both more flexible and easier.
+
+A very similar separation as cursors and property maps is done for relational databases. In databases a cursor identifies a row in a table. For each row it is possible to access the value for each column. To get hold of a value a cursor is intersected with column. This is a reasonable model to visualize the relationship between cursors and property maps, too: Each cursor identifies a row and each property map identifies a column or a group of columns. Similar to databases, not all columns need to be actually stored but they may be derived from the position and/or from other columns of the table.
+
 ## Cursor: Position
+
+Cursors are used to deal with positions within a sequence. STL uses iterators but a different term is deliberately used to emphasize that cursors do not provide direct access to values. Instead, they provide some opaque key which is used with one or more property maps to actually yield suitable values. Examples of keys are references to an object whose values are accessed by a property map or indices used together with property maps referencing vectors with the actual values. The latter examples gives an indication on how multiple separate sequences, i.e., the vectors, could be viewed as a single sequence.
+
+The concepts for cursors can be organized into a hierarchy similar to that used by the STL. However, there is no need to distinguish between input and output iterators because the direction of the access is part of the property map. Thus, there are four fundamental traversal concepts:
+
+1. _Single-pass traversal_ is required for sequences which may get consumed by traversing them and which can't be traversed again. This could, e.g., be a sequence of random numbers or values written to an external destination. Sequences which are traversed by an algorithm just once are referred to as _single-pass sequences_,
+2. _Multi-pass traversal_ is required for sequences which can be traversed in one direction but they can be traversed multiple times. A typical example for sequences supporting multi-pass traversal are singly linked lists. Sequences which are traversed by an algorithm multiple time are referred to as _multi-pass sequences_. Cursors supporting multi-pass traversal can also be used where single-pass traversal is required.
+3. _Bidirectional traversal_ is required for sequences which can be traversed in both directions. A typical example for sequences supporting bidirectional traversal are doubly linked lists or trees. Sequences which are traversed by an algorithm in both directions are referred to as _bidirectional sequences_. Cursor supporting bidrectional traversal can also be used where multi-pass traversal is required.
+4. _Random access traversal_ is required for sequences where it is possible to efficiently access any element within the sequence (i.e., with complexity O(1)). A typical example for sequences supporting random access are vectors. Sequences which are traversed by an algorithm using random access are referred to as _random access sequences_. Cursors supporting random access traversal can also be used where bidirectional traversal is required.
+
+In addition to the traversal concepts a _position_ concept is used: A position is a singular position (i.e., the concept doesn't provide access to a value associated with this position) which can be used as an end indicator for single-pass and multi-pass sequences. The type of the position can be identical as that of the cursor type it is used with but it can also have a separate type.
 
 ## Property Map: What Data to Access
 
