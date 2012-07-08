@@ -103,9 +103,35 @@ When looking at different capabilities of sequences it is obvious that the trave
 
 This is also a facility which is easily separated and dealt with using property maps. All what is necessary is that property maps support different mechanisms for reading and writing values. Things become a bit more interesting to also support dedicated mechanisms for moving and swapping: if a readable and writable property should also be movable and swappable using the corresponding read and write operations the move and swap operations need to default to something build from reading and writing.
 
+## Limited Output Sequence
+
+Many STL algorithms take multiple sequences which are meant to be of sufficient size. However, where this is the case only the first sequence takes both a begin and an end iterator. All other sequence are specified only by a begin iterator and are expected to be at least as long as the first sequence. For example
+
+    std::copy(begin, end, to);
+
+The sequence started by the iterator `to` is expected to have at last `std::distance(begin, end)` elements. If this isn't the case the algorithm can end up creating, e.g., a buffer overrun. The new interface always uses sequences delimited at both ends. For example, the all to `copy()` would look like this:
+
+    auto last = kuhl::copy(source_begin, source_end, target_begin, target_end);
+    assert(last.first == source_end || last.second == target_end);
+    // last.first  == end of the processed source sequence
+    // last.second == end of the processed target sequence
+
+For many of the algorithms this requires that the result of the algorithm is changed to indicate the last postion of a sequence which would otherwise have been fully consumed. For example, the call to `kuhl::copy()` the algorithm needs to return an iterator to both the from sequence and the to sequence because the source sequence may not have been fully consumed or the the target sequence been fully consumed.
+
+This seems to impose the limitation that sequences have to be bounded. Unbounded sequences are supported but still require an end indication but it can be one which is never reached. An easy way to achieve this is to have the comparison between the iterator and the end indication always be `false` which can even be made a constant. The next issue discussed covers a more general problem and describes how to solve this.
+
 ## Heterogeneous Iterators
 
-## Limited Output Sequence
+Sequences in STL are delimited by iterators of the same type. Using the same iterator type for the begin and the end is reasonable for bidirectional and random access sequences where both the begin and the end iterator can be used to move through the sequence. It isn't that useful for sequence which can only be traversed front to back. Using a different type for the end enables some interesting new features and allows some important optimizations:
+
+1. For C-strings the begin is known but the end isn't known. Using the comparison for the end as a test for the iterator pointing to a null character would make C-strings readily accessible to the algorithms. At the moment it is necessary to first determine the end of the C-string using, e.g., `strlen()`.
+2. More general, the comparison between an iterator and an end object could be used to end a forward traversal of sequences when some condition on the current element is met (which would probably including a check if the underlying sequence is ended). This is especially useful when using a single-pass sequence like input read from an external source.
+3. Many generating iterator like, e.g., `std::istream_iterator<T>` use a default constructed iterator to indicate that the end has been reached. This requires that some sort of indication of whether the iterator can generate more values is used when comparing elements. When comparing against an object of a type indicating the end of a sequence only one object needs to be investigated.
+4. When limiting output sequences really unlimited sequences can efficiently be limited by comparing against an object of type such that the comparison yields a constant expression with the value `false`.
+
+One possible objection is that it might seem as if object used to indicate the end of a sequence need to be converted to the iterator type to produce an end iterator, e.g., to indicate that no matching value was found by `find()`. This is, however, not really needed! Whenever an end iterator needs to be  produced it is obtained from the begin iterator and traversing the entire sequence. For some algorithms it needs a bit care to keep a suitable iterator around but it can be easily accomplished for all algorithms in the STL which yield an iterator.
+
+Note, that using different types for the begin and the end of a sequence is limited to sequences traversed from front to back. Where bidirectional or random access iterators are needed the sequence needs to be delimited by iterators of the same type.
 
 ## Segmented Sequences
 
