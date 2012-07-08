@@ -53,6 +53,16 @@ Dealing with different results to be returned from the same function sounds awkw
 
 The first example is equivalent to the default behavior and just returns an iterator to the found location. The second and third example return an object storing iterators to the respective range and providing the interface expected by a suitable range concept, i.e., primarily `begin()` and `end()` functions. The last example demonstrates the flexibility of this approach: it actually yields a copy of the elements from the found element to the end of the argument range. However, the support for specifying the desired result is limited to static types. If more flexibility is needed, e.g., to construct a container for the result using a non-default allocator, some other approach needs to be used. However, creating a copy of the tail elements demonstrates a case where passing a temporary container to `kuhl::find()` is actually acceptable!
 
+When the range readily exists, it is obvious that it is just used. How about creating a range on output? For example, what happens when using a container as the destination of a call to `copy()`?
+
+    kuhl::copy(from, to);
+
+The answer is that that is similar to providing the `begin()` iterator of container to the algorithm, i.e., the values get overwritten. One difference is that modified algorithms will also provide an `end()` such that the copy stops when there are no more elements. If a different behavior than overwriting existing elements is desired this needs to specified using, e.g., a suitable range:
+
+    kuhl::copy(from, kuhl::insert_back_range(to));
+    kuhl::copy(from, kuhl::insert_front_range(to));
+    kuhl::copy(from, kuhl::insert_range(to, it));
+
 At this point it is worth noting that support for ranges in STL algorithms make the use of algorithms more convenient. However, it doesn't add any flexibility from the algorithms which isn't present with the current interface. However, the added convenience is an important aspect and will be taken into account.
 
 ## Multiple Properties
