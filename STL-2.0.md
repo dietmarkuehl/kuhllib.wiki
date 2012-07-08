@@ -183,7 +183,20 @@ In addition to the traversal concepts a _position_ concept is used: A position i
 
 ## Property Map: What Data to Access
 
+The job of a property map is fairly straight forward: Given a key provide appropriate access to a value associated with this key. Typically, this amounts to accessing a field of they key or using the key as an index into a vector. It can also involve reading a record identified by the key from a database or updating a database. There are different operations supported by property maps but different property map concepts aren't necessarily extensions of other property concepts:
+
+1. A _readable property map_ can be used to read a value for a given key.
+2. A _writable property map_ can be used to write a value for a given key.
+3. A _read/write property map_ can used to both read and write a value for a given key. A read/write property map can be used where a readable or a writeable property map is required.
+4. An _l-value property map_ can be used to obtain a reference to a value. An l-value property map can be used where a read/write property map is required. Note that none of the algorithms requires an l-value property map. The main reason for defining this concept is to support property map adaptors which may require to access individual fields of an object.
+5. A _move property map_ can be used to move an object from one location to another location.
+6. A _swap property map_ can be used to swap two objects.
+
+The exact details of the property maps beyond the read/write property map aren't, yet, clear: So far, only few algorithms are implemented needing moving or swapping of objects and it isn't quite clear what is really needed for those.
+
 ## Iterator: Combination of Cursor and Default Property Map
+
+THe STL iterator concepts are equivalent to a combination of one of the cursor concepts with an l-value property map. To make existing sequences easily accessible to the new style algorithms the cursor concepts will be very similar to the iterator concepts. In addition, the algorithms will allow omission of property maps in which case a default property map is used which is an l-value property map passing through the reference passed in as key: Since `operator*()` for iterators yields a reference this is a direct match for the concepts used by the current STL.
 
 # Proposed Concepts
 
