@@ -135,7 +135,29 @@ Note, that using different types for the begin and the end of a sequence is limi
 
 ## Segmented Sequences
 
-## Members vs. Non-Members
+Some sequences are segmented in some way. The canonical example of a segmented data structure is `std::deque<...>` which is an array of arrays. The inner arrays form subsequences of the entire sequence. Other segmented sequences are not as obvious but can be fairly important like, e.g., the sequence of characters in a stream which are segmented by the buffer held by a `std::streambuf`. Treating a segmented sequence as a normal sequence works but isn't as efficient as treating the individual sequences separately. Treatment of segmented sequences is an important optimization, e.g., for the implementation of `std::deque<...>` and for stream operations.
+
+The details of implementing this optimization are relatively complex and not, yet, discussed by this article. Once there is an implementation of all STL algorithms which is then being optimized this abstraction will be described (or if someone pesters me to write it up).
+
+## Summary
+
+There are several important changes to be made to the interface of the STL algorithms to address the problems discussed above. Here is a quick summary:
+
+1. All sequences are delimited by a begin and an end and algorithm results are adjusted correspondingly.
+2. The types of the begin and the end iterator don't have to be identical for forward traversed sequences.
+3. Where a sequence is passed, it is passed either using a pair of iterators or a range object.
+4. When iterators are returned the user can choose how these are returned.
+4. When specifying a sequence it can optionally be specified how the values are to be accessed by providing a property map.
+5. Access to values will be different for reading and writing.
+
+There are three places where users have a choice: specifying sequences as a pair of iterator or as a range, choosing whether property maps are passed, and choosing how the results are returned. This provides at least four different options for specifying a sequence:
+
+1. A range only.
+2. A range and a property map.
+3. A pair of iterators.
+4. A pair of iterators and a property map.
+
+If there are multiple property maps as is, e.g., the case for `sort()` there are more options. Many algorithms take multiple sequences and each sequence has multiple options on how this is specified. A naive approach to implement this would yield a combinatorial explosion on the number of algorithm interfaces. The implementation section below will describe how each algorithm can be implemented using just two known interfaces, delegating to a common function without any options.
 
 # Cursors and Property Maps
 
