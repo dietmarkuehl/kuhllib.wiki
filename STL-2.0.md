@@ -115,7 +115,7 @@ Many STL algorithms take multiple sequences which are meant to be of sufficient 
 
     std::copy(begin, end, to);
 
-The sequence started by the iterator `to` is expected to have at last `std::distance(begin, end)` elements. If this isn't the case the algorithm can end up creating, e.g., a buffer overrun. The new interface always uses sequences delimited at both ends. For example, the all to `copy()` would look like this:
+The sequence started by the iterator `to` is expected to have at least `std::distance(begin, end)` elements. If this isn't the case the algorithm can end up creating, e.g., a buffer overrun. The new interface always uses sequences delimited at both ends. For example, the all to `copy()` would look like this:
 
     auto last = kuhl::copy(source_begin, source_end, target_begin, target_end);
     assert(last.first == source_end || last.second == target_end);
